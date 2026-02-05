@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生日快乐 WK！</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .container {
+            text-align: center;
+            color: white;
+            z-index: 10;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 4em;
+            margin-bottom: 20px;
+            animation: bounce 1s ease infinite alternate;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+        }
+
+        .name {
+            font-size: 5em;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 4px 4px 8px rgba(0,0,0,0.4);
+            margin: 20px 0;
+        }
+
+        .message {
+            font-size: 1.5em;
+            margin: 30px 0;
+            line-height: 1.6;
+        }
+
+        .cake {
+            font-size: 6em;
+            margin: 30px 0;
+            animation: rotate 3s ease-in-out infinite;
+        }
+
+        button {
+            background: #FFD700;
+            color: #764ba2;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.3em;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .balloon {
+            position: absolute;
+            font-size: 3em;
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-20px); }
+        }
+
+        @keyframes rotate {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-30px) rotate(10deg); }
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #f0f;
+            animation: fall 3s linear infinite;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .controls {
+            margin-top: 30px;
+        }
+
+        #lyrics {
+            font-size: 1.8em;
+            margin: 30px 0;
+            min-height: 50px;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎉 生日快乐 🎉</h1>
+        <div class="name">WK</div>
+        <div class="cake">🎂</div>
+        <div class="message">
+            祝你生日快乐！<br>
+            愿你的每一天都充满欢笑和幸福！<br>
+            健康、快乐、万事如意！
+        </div>
+        
+        <div id="lyrics"></div>
+        
+        <div class="controls">
+            <button onclick="playSong()">🎵 播放生日歌</button>
+            <button onclick="stopSong()">⏹️ 停止</button>
+        </div>
+    </div>
+
+    <script>
+        // 创建气球
+        for (let i = 0; i < 15; i++) {
+            let balloon = document.createElement('div');
+            balloon.className = 'balloon';
+            balloon.textContent = '🎈';
+            balloon.style.left = Math.random() * 100 + '%';
+            balloon.style.animationDelay = Math.random() * 2 + 's';
+            balloon.style.animationDuration = (3 + Math.random() * 2) + 's';
+            document.body.appendChild(balloon);
+        }
+
+        // 创建彩纸
+        for (let i = 0; i < 30; i++) {
+            let confetti = document.createElement('div');
+            confetti.className = 'confetti';
+            confetti.style.left = Math.random() * 100 + '%';
+            confetti.style.background = `hsl(${Math.random() * 360}, 100%, 50%)`;
+            confetti.style.animationDelay = Math.random() * 3 + 's';
+            confetti.style.animationDuration = (2 + Math.random() * 2) + 's';
+            document.body.appendChild(confetti);
+        }
+
+        // 生日歌歌词
+        const lyrics = [
+            "祝你生日快乐",
+            "祝你生日快乐",
+            "祝你生日快乐",
+            "祝WK生日快乐",
+            "🎊 生日快乐！🎊"
+        ];
+
+        let currentLine = 0;
+        let lyricsInterval;
+        let audioContext;
+        let isPlaying = false;
+
+        // 音符频率（使用简单的音调）
+        const notes = {
+            'C': 261.63,
+            'D': 293.66,
+            'E': 329.63,
+            'F': 349.23,
+            'G': 392.00,
+            'A': 440.00,
+            'B': 493.88,
+            'C2': 523.25
+        };
+
+        // 生日歌旋律
+        const melody = [
+            {note: 'G', duration: 0.3},
+            {note: 'G', duration: 0.2},
+            {note: 'A', duration: 0.5},
+            {note: 'G', duration: 0.5},
+            {note: 'C2', duration: 0.5},
+            {note: 'B', duration: 1},
+            
+            {note: 'G', duration: 0.3},
+            {note: 'G', duration: 0.2},
+            {note: 'A', duration: 0.5},
+            {note: 'G', duration: 0.5},
+            {note: 'D', duration: 0.5},
+            {note: 'C2', duration: 1},
+            
+            {note: 'G', duration: 0.3},
+            {note: 'G', duration: 0.2},
+            {note: 'G', duration: 0.5},
+            {note: 'E', duration: 0.5},
+            {note: 'C2', duration: 0.5},
+            {note: 'B', duration: 0.5},
+            {note: 'A', duration: 1},
+            
+            {note: 'F', duration: 0.3},
+            {note: 'F', duration: 0.2},
+            {note: 'E', duration: 0.5},
+            {note: 'C2', duration: 0.5},
+            {note: 'D', duration: 0.5},
+            {note: 'C2', duration: 1}
+        ];
+
+        function playNote(frequency, duration) {
+            return new Promise((resolve) => {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = frequency;
+                oscillator.type = 'triangle'; // 使用三角波，声音更柔和
+                
+                // 增加音量到0.5
+                gainNode.gain.setValueAtTime(0.5, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + duration);
+                
+                setTimeout(resolve, duration * 1000);
+            });
+        }
+
+        async function playSong() {
+            if (isPlaying) return;
+            isPlaying = true;
+            
+            // 创建或恢复音频上下文
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            
+            // 确保音频上下文处于运行状态
+            if (audioContext.state === 'suspended') {
+                await audioContext.resume();
+            }
+            
+            const lyricsDiv = document.getElementById('lyrics');
+            currentLine = 0;
+            
+            // 立即显示第一句歌词
+            lyricsDiv.textContent = lyrics[0];
+            currentLine = 1;
+            
+            // 显示歌词
+            lyricsInterval = setInterval(() => {
+                if (currentLine < lyrics.length) {
+                    lyricsDiv.textContent = lyrics[currentLine];
+                    currentLine++;
+                } else {
+                    clearInterval(lyricsInterval);
+                }
+            }, 2500);
+            
+            // 播放旋律
+            try {
+                for (let note of melody) {
+                    if (!isPlaying) break;
+                    await playNote(notes[note.note], note.duration);
+                }
+            } catch (error) {
+                console.error('播放出错:', error);
+                alert('播放出错，请确保浏览器允许播放声音');
+            }
+            
+            isPlaying = false;
+        }
+
+        function stopSong() {
+            isPlaying = false;
+            clearInterval(lyricsInterval);
+            document.getElementById('lyrics').textContent = '';
+            if (audioContext) {
+                audioContext.close();
+                audioContext = null;
+            }
+        }
+    </script>
+</body>
+</html>
